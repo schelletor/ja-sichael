@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ja, sichael!</title>
+<meta name="description" content="ja, sichael!">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffe600">
+<meta property="og:title" content="ja, sichael!">
+<meta property="og:description" content="ja, sichael! ja, sichael! ja, sichael!">
+<meta property="og:image" content="https://ja.sichael.de/og.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/bowlby-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="buehne" aria-label="Hier ploppt ja, sichael! auf"></main>
+
+<div id="start">
+  <h1>sichael?</h1>
+  <button id="los">ja, sichael!</button>
+  <p>Mit Ton. Laut machen.</p>
+</div>
+
+<footer id="pult" hidden>
+  <div class="zeile">
+    <label id="reglerbox" for="stufe"><span class="kopf"><span id="stufenname">ja, sichael!</span><output id="zaehler">0 × ja, sichael</output></span>
+      <input id="stufe" type="range" min="0" max="4" step="1" value="2" aria-label="Wie viel sichael?">
+    </label>
+    <button id="alarm">Sichael-Alarm</button>
+  </div>
+  <div class="zeile klein">
+    <button id="pause" aria-pressed="false">Ruhe</button>
+    <button id="aufnehmen">Selbst sagen</button>
+    <button id="hochladen">Sprachnachricht rein</button>
+    <button id="vergessen" hidden>Eigene weg</button>
+    <input id="datei" type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.wav" multiple hidden>
+  </div>
+</footer>
+<p id="meldung" role="status"></p>
+<noscript>ja, sichael! (aber mit JavaScript)</noscript>
+<script src="ton.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
