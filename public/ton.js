@@ -96,15 +96,21 @@ const Ton = (() => {
     return neu;
   }
 
+  // Eine echte Aufnahme zählt dreifach, zusammen kommen sie aber höchstens jedes zweite Mal dran
+  let zuletzt = null;
+  function ziehen() {
+    const echte = [...eigene, ...fremde], anteil = clips.length ? Math.min(.5, echte.length * 3 / (echte.length * 3 + clips.length)) : 1;
+    const topf = Math.random() < anteil ? echte : clips;
+    const neu = topf.filter((c) => c !== zuletzt); // nicht zweimal direkt hintereinander
+    return zuletzt = wahl(neu.length ? neu : topf);
+  }
+
   /* o: { hoehe, seite (-1..1), laut, effekt } — gibt { dauer, stop } zurück oder null */
   function sag(o = {}) {
     if (!ctx || ctx.state !== "running" || aktiv.size >= MAX_STIMMEN) return null;
-    // Echte Stimmen kommen bevorzugt dran, sobald es welche gibt
-    const w = Math.random();
-    const topf = [[eigene, .4], [fremde, .75]].find(([t, bis]) => t.length && w < bis)?.[0] ?? clips;
-    if (!topf.length) return null;
+    const clip = ziehen();
+    if (!clip) return null;
     const src = ctx.createBufferSource(), ende = [];
-    const clip = wahl(topf);
     src.buffer = o.hoehe === undefined && Math.random() < .04 ? rueckwaerts(clip) : clip;
     src.playbackRate.value = o.hoehe ?? (Math.random() < .4 ? zufall(.92, 1.1) : 2 ** zufall(-1, .95));
     const raus = ctx.createGain();
