@@ -84,7 +84,6 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 #kiste h2, .admin h1, .admin h2 { margin: 0 0 10px; font: 400 30px/1.1 "comic-neue", cursive; font-weight: 700; }
 #kiste p { margin: 0 0 14px; }
 #kiste p:empty { display: none; }
-#kistenmeldung { margin: 14px 0 0 !important; }
 #kiste button, .admin button, .admin input { min-height: 44px; padding: 0 16px; border-radius: 99px; background: #111; color: #fff; }
 #kiste button:disabled { opacity: .5; }
 #kistenliste, .admin ul { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }

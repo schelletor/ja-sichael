@@ -251,31 +251,33 @@ function kisteFuellen() {
     const li = document.createElement("li"), nr = i + 1, titel = document.createElement("span");
     titel.textContent = `Nr. ${nr}, ${b.duration.toLocaleString("de-DE", { maximumFractionDigits: 1 })} s`;
     li.append(knopf("▶", () => Ton.anhoeren(b), `Nr. ${nr} anhören`), titel);
-    const stand = eingereicht[marke(b)];
-    if (stand) { const s = document.createElement("em"); s.textContent = stand; li.append(s); }
-    else if (ich.einreichen) li.append(knopf(ich.admin ? "Online stellen" : "Einreichen", (k) => einreichen(b, k), `Nr. ${nr} ${ich.admin ? "online stellen" : "einreichen"}`));
+    const stand = document.createElement("em");
+    stand.textContent = eingereicht[marke(b)] || "Nur hier"; // "Nur hier": aus der Zeit, als nichts automatisch hochging
+    li.append(stand);
     li.append(knopf("✕", async () => { await Ton.weg(b); eigeneZeigen(); if (Ton.eigene.length) kisteFuellen(); else $("kiste").close(); }, `Nr. ${nr} von diesem Gerät löschen`));
     return li;
   }));
 }
+const OFFEN = "Kommt noch";
 async function senden(b) {
   let a, d;
   try {
     a = await fetch("api/clips", { method: "POST", headers: { "x-sichael": "ja", "Content-Type": "audio/wav" }, body: Ton.wav(b) });
     d = await a.json();
   } catch { throw new Error("Keine Verbindung."); }
+  if (a.status === 400) return abhaken(b, "Zu kurz oder leise"); // wird auch später nichts
   if (!a.ok && a.status !== 409) throw new Error(d.fehler);
   abhaken(b, d.status === "online" || d.fehler === "Ist schon online." ? "Online" : "Eingereicht");
 }
-async function einreichen(b, k) {
-  k.disabled = true;
-  $("kistenmeldung").textContent = "";
-  try { await senden(b); kisteFuellen(); } catch (e) { k.disabled = false; $("kistenmeldung").textContent = e.message; }
+// Was beim letzten Mal nicht durchkam, noch mal versuchen
+async function nachholen() {
+  if (!ich.einreichen) return;
+  try { for (const b of Ton.eigene) if (eingereicht[marke(b)] === OFFEN) await senden(b); } catch (e) { console.warn(e); }
 }
 let ruheVorKiste = false;
 $("meine").addEventListener("click", () => {
   ruheVorKiste = pausiert; ruhe(true); // sonst hört man beim Reinhören nichts
-  $("hinweis").hidden = !ich.einreichen; $("kistenmeldung").textContent = "";
+  $("hinweis").hidden = !ich.einreichen;
   kisteFuellen(); $("kiste").showModal();
 });
 $("kiste").addEventListener("close", () => { if (!ruheVorKiste) ruhe(false); });
@@ -289,13 +291,15 @@ async function verarbeiten(aufnahme) {
   if (!neu.length) return melden("Nichts gehört. Lauter, sichael!", 6000);
   await werBinIch();
   if (!ich.einreichen) return melden(`${neu.length} × „ja, sichael“ aufgenommen. Liegt nur auf diesem Gerät.`, 6000);
+  neu.forEach((b) => abhaken(b, OFFEN));
   try {
     for (const b of neu) { melden(`Wird hochgeladen: ${fertig + 1} von ${neu.length}`, 0); await senden(b); fertig++; }
     melden(`${fertig} × „ja, sichael“ ${ich.admin ? "ist online." : "hochgeladen. Nach der Freigabe hören es alle."}`, 6000);
   } catch (e) {
-    melden(`${fertig} von ${neu.length} hochgeladen. ${e.message} Den Rest findest du unter „Meine Sichaels“.`, 9000);
+    return melden(`${fertig} von ${neu.length} hochgeladen. ${e.message} Der Rest wird später nachgeholt.`, 9000);
   }
   if (ich.admin) werBinIch();
+  nachholen();
 }
 $("vergessen").addEventListener("click", async () => {
   if (!confirm("Alle eigenen Aufnahmen von diesem Gerät löschen?")) return;
@@ -345,7 +349,7 @@ $("los").addEventListener("click", async () => {
   try { await Ton.starten(); await Ton.laden(); eigeneZeigen(); } catch (e) { console.warn(e); }
   // Kurz auf den ersten Clip warten, damit es mit Ton losgeht
   for (let i = 0; i < 40 && !Ton.bereit; i++) await new Promise((r) => setTimeout(r, 50));
-  werBinIch();
+  werBinIch().then(nachholen);
   farbe();
   sichael({ x: innerWidth / 2, y: innerHeight * .4, art: "gummi", text: "ja, sichael!", groesse: Math.min(innerWidth, innerHeight * 1.3) * .13, ton: { hoehe: 1, effekt: "ohne", laut: 1 } });
   setTimeout(takt, 900);
