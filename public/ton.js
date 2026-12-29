@@ -188,12 +188,13 @@ const Ton = (() => {
     b.getChannelData(0).set(samples);
     eigene.push(b);
     if (eigene.length > MAX_EIGENE) eigene.shift();
+    return b;
   };
   async function dazu(blob) {
     const teile = zerlegen(await dekodieren(await blob.arrayBuffer())).slice(0, MAX_EIGENE);
-    teile.forEach(merken);
+    const neu = teile.map(merken);
     await speichern().catch(() => {}); // z. B. im privaten Modus: dann nur bis zum Neuladen
-    return teile.length;
+    return neu;
   }
 
   // Bleibt im Browser (IndexedDB), geht nie an den Server

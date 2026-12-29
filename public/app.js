@@ -228,7 +228,18 @@ async function werBinIch() {
   $("schlange").textContent = `Warteschlange (${ich.wartet})`;
 }
 
-const eingereicht = new WeakMap(); // Aufnahme -> was der Server dazu gesagt hat
+// Merkt sich über das Neuladen hinweg, welche Aufnahmen schon beim Server sind
+let eingereicht = {};
+try { eingereicht = JSON.parse(localStorage.getItem("eingereicht")) || {}; } catch {}
+function marke(b) {
+  let h = 2166136261;
+  for (const x of b.getChannelData(0)) h = Math.imul(h ^ Math.round(x * 32767), 16777619);
+  return `${b.length}-${h >>> 0}`;
+}
+function abhaken(b, text) {
+  eingereicht[marke(b)] = text;
+  try { localStorage.setItem("eingereicht", JSON.stringify(Object.fromEntries(Object.entries(eingereicht).slice(-200)))); } catch {}
+}
 function knopf(text, tun, name) {
   const k = document.createElement("button");
   k.textContent = text; if (name) k.setAttribute("aria-label", name);
@@ -240,26 +251,26 @@ function kisteFuellen() {
     const li = document.createElement("li"), nr = i + 1, titel = document.createElement("span");
     titel.textContent = `Nr. ${nr}, ${b.duration.toLocaleString("de-DE", { maximumFractionDigits: 1 })} s`;
     li.append(knopf("▶", () => Ton.anhoeren(b), `Nr. ${nr} anhören`), titel);
-    if (eingereicht.has(b)) { const s = document.createElement("em"); s.textContent = eingereicht.get(b); li.append(s); }
+    const stand = eingereicht[marke(b)];
+    if (stand) { const s = document.createElement("em"); s.textContent = stand; li.append(s); }
     else if (ich.einreichen) li.append(knopf(ich.admin ? "Online stellen" : "Einreichen", (k) => einreichen(b, k), `Nr. ${nr} ${ich.admin ? "online stellen" : "einreichen"}`));
     li.append(knopf("✕", async () => { await Ton.weg(b); eigeneZeigen(); if (Ton.eigene.length) kisteFuellen(); else $("kiste").close(); }, `Nr. ${nr} von diesem Gerät löschen`));
     return li;
   }));
 }
+async function senden(b) {
+  let a, d;
+  try {
+    a = await fetch("api/clips", { method: "POST", headers: { "x-sichael": "ja", "Content-Type": "audio/wav" }, body: Ton.wav(b) });
+    d = await a.json();
+  } catch { throw new Error("Keine Verbindung."); }
+  if (!a.ok && a.status !== 409) throw new Error(d.fehler);
+  abhaken(b, d.status === "online" || d.fehler === "Ist schon online." ? "Online" : "Eingereicht");
+}
 async function einreichen(b, k) {
   k.disabled = true;
   $("kistenmeldung").textContent = "";
-  try {
-    const a = await fetch("api/clips", { method: "POST", headers: { "x-sichael": "ja", "Content-Type": "audio/wav" }, body: Ton.wav(b) });
-    const d = await a.json();
-    if (a.ok) eingereicht.set(b, d.status === "online" ? "Online" : "Eingereicht");
-    else if (a.status === 409) eingereicht.set(b, d.fehler);
-    else throw new Error(d.fehler);
-    kisteFuellen();
-  } catch (e) {
-    k.disabled = false;
-    $("kistenmeldung").textContent = e instanceof TypeError || e instanceof SyntaxError ? "Keine Verbindung. Probier es noch mal." : e.message;
-  }
+  try { await senden(b); kisteFuellen(); } catch (e) { k.disabled = false; $("kistenmeldung").textContent = e.message; }
 }
 let ruheVorKiste = false;
 $("meine").addEventListener("click", () => {
@@ -271,11 +282,20 @@ $("kiste").addEventListener("close", () => { if (!ruheVorKiste) ruhe(false); });
 $("zumachen").addEventListener("click", () => $("kiste").close());
 
 async function verarbeiten(aufnahme) {
-  let neu = 0;
+  let neu, fertig = 0;
   melden("Wird in Sichaels zerlegt …", 0);
   try { neu = await Ton.dazu(aufnahme); } catch (e) { console.warn(e); return melden("Das hat nicht geklappt. Probier es noch mal.", 6000); }
   eigeneZeigen();
-  melden(neu ? `${neu} × „ja, sichael“ aufgenommen. Liegt unter „Meine Sichaels“.` : "Nichts gehört. Lauter, sichael!", 6000);
+  if (!neu.length) return melden("Nichts gehört. Lauter, sichael!", 6000);
+  await werBinIch();
+  if (!ich.einreichen) return melden(`${neu.length} × „ja, sichael“ aufgenommen. Liegt nur auf diesem Gerät.`, 6000);
+  try {
+    for (const b of neu) { melden(`Wird hochgeladen: ${fertig + 1} von ${neu.length}`, 0); await senden(b); fertig++; }
+    melden(`${fertig} × „ja, sichael“ ${ich.admin ? "ist online." : "hochgeladen. Nach der Freigabe hören es alle."}`, 6000);
+  } catch (e) {
+    melden(`${fertig} von ${neu.length} hochgeladen. ${e.message} Den Rest findest du unter „Meine Sichaels“.`, 9000);
+  }
+  if (ich.admin) werBinIch();
 }
 $("vergessen").addEventListener("click", async () => {
   if (!confirm("Alle eigenen Aufnahmen von diesem Gerät löschen?")) return;
@@ -308,7 +328,7 @@ $("aufnehmen").addEventListener("click", async () => {
     rekorder = r;
     const schluss = setTimeout(() => r.state === "recording" && r.stop(), 60000);
     taste.textContent = "Fertig"; taste.classList.add("laeuft");
-    melden("Sag: „ja, sichael“. Gern mehrmals, mit kurzer Pause dazwischen.", 0);
+    melden(`Sag: „ja, sichael“. Gern mehrmals, mit kurzer Pause dazwischen.${ich.einreichen ? " Wird danach hochgeladen, nach der Freigabe hören es alle." : ""}`, 0);
   } catch {
     strom?.getTracks().forEach((t) => t.stop());
     if (!warStill && pausiert) ruhe(false);

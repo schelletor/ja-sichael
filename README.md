@@ -4,10 +4,10 @@ ja, sichael! Läuft auf https://ja.sichael.de und kann nichts.
 
 Kleiner Node-Server ohne npm-Abhängigkeiten, keine Datenbank.
 
-Eigene Aufnahmen bleiben im Browser (IndexedDB), bis jemand sie einreicht. Eingereichte Clips warten,
+Aufnahmen werden direkt nach dem Einsprechen hochgeladen, eine Kopie bleibt im Browser (IndexedDB). Sie warten,
 bis der Admin sie auf `/admin` freigibt. Erst dann hört sie jeder. Lädt der Admin selbst hoch, geht es sofort online.
 Zu hören sind nur echte Aufnahmen. Die Computerstimmen springen nur ein, solange es keine einzige gibt.
-Grenzen: 8 Sekunden pro Clip, 20 pro Tag und Anschluss, 200 wartende, 400 online (oben in `server.js`).
+Grenzen: 8 Sekunden pro Clip, 60 pro Tag und Anschluss, 300 wartende, 400 online (oben in `server.js`).
 
 - Einrichten: `cp .env.example .env`, `ADMIN_PASSWORD` eintragen. Ohne Passwort läuft die Seite, nur Admin und Einreichen sind aus.
 - Neues Passwort: `.env` ändern, `docker compose up -d`. Alte Logins sind damit ungültig.

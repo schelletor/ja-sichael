@@ -53,7 +53,7 @@ test("nimmt nur saubere, kurze, hörbare Aufnahmen", async () => {
 });
 test("Tageslimit lässt sich nicht mit gefälschter Adresse umgehen", async () => {
   let s;
-  for (let i = 0; i < 21; i++) s = (await ruf("/api/clips", "POST", "x", { "x-forwarded-for": `1.1.1.${i}, 3.3.3.3` })).status;
+  for (let i = 0; i < 61; i++) s = (await ruf("/api/clips", "POST", "x", { "x-forwarded-for": `1.1.1.${i}, 3.3.3.3` })).status;
   assert.equal(s, 429);
 });
 test("Login: falsches Passwort, Bremse, gefälschtes Cookie", async () => {
