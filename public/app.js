@@ -315,6 +315,7 @@ $("aufnehmen").addEventListener("click", async () => {
   const taste = $("aufnehmen"), warStill = pausiert;
   let strom;
   try {
+    Ton.mikro(true);
     strom = await navigator.mediaDevices.getUserMedia({ audio: true });
     ruhe(true); // sonst nimmt das Mikro die ganze Seite mit auf
     const stuecke = [];
@@ -323,6 +324,7 @@ $("aufnehmen").addEventListener("click", async () => {
     r.onstop = async () => {
       clearTimeout(schluss);
       strom.getTracks().forEach((t) => t.stop());
+      Ton.mikro(false);
       rekorder = null;
       taste.textContent = "Selbst sagen"; taste.classList.remove("laeuft");
       await verarbeiten(new Blob(stuecke, { type: r.mimeType }));
@@ -335,6 +337,7 @@ $("aufnehmen").addEventListener("click", async () => {
     melden(`Sag: „ja, sichael“. Gern mehrmals, mit kurzer Pause dazwischen.${ich.einreichen ? " Wird danach hochgeladen, nach der Freigabe hören es alle." : ""}`, 0);
   } catch {
     strom?.getTracks().forEach((t) => t.stop());
+    Ton.mikro(false);
     if (!warStill && pausiert) ruhe(false);
     melden("Ohne Mikrofon kein eigenes „ja, sichael“.");
   } finally { wartet = false; }
@@ -346,7 +349,7 @@ $("los").addEventListener("click", async () => {
   $("start").remove();
   $("pult").hidden = false;
   $("zaehler").textContent = `${gesagt.toLocaleString("de-DE")} × ja, sichael`;
-  try { await Ton.starten(); await Ton.laden(); eigeneZeigen(); } catch (e) { console.warn(e); }
+  try { Ton.starten(); await Ton.laden(); eigeneZeigen(); } catch (e) { console.warn(e); }
   // Kurz auf den ersten Clip warten, damit es mit Ton losgeht
   for (let i = 0; i < 40 && !Ton.bereit; i++) await new Promise((r) => setTimeout(r, 50));
   werBinIch().then(nachholen);
@@ -354,7 +357,7 @@ $("los").addEventListener("click", async () => {
   sichael({ x: innerWidth / 2, y: innerHeight * .4, art: "gummi", text: "ja, sichael!", groesse: Math.min(innerWidth, innerHeight * 1.3) * .13, ton: { hoehe: 1, effekt: "ohne", laut: 1 } });
   setTimeout(takt, 900);
 });
-document.addEventListener("visibilitychange", () => { if (laeuft && !pausiert) Ton.still(document.hidden); });
+document.addEventListener("visibilitychange", () => { if (!laeuft) return; if (!document.hidden) Ton.wecken(); if (!pausiert) Ton.still(document.hidden); });
 
 // Vor dem Start ploppt es schon mal stumm im Hintergrund
 (function vorspiel() {

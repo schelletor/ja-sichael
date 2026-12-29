@@ -8,8 +8,36 @@ const Ton = (() => {
   const clips = [], eigene = [], fremde = []; // fremde: freigegebene Aufnahmen vom Server
   const aktiv = new Set();
 
+  /* iPhones schalten Web Audio mit dem Stummschalter ab, "playback" hebt das auf (ab iOS 16.4).
+     Zum Aufnehmen braucht iOS einen anderen Modus, sonst verweigert es das Mikrofon. */
+  const sitzung = (typ) => { try { if (navigator.audioSession) navigator.audioSession.type = typ; } catch (e) { console.warn(e); } };
+  let stille = null; // ältere iPhones: ein lautloses <audio> in Schleife bewirkt dasselbe
+  function stilleSpielen() {
+    if (navigator.audioSession || !/iPhone|iPad|iPod/.test(navigator.userAgent)) return;
+    if (!stille) {
+      stille = new Audio(URL.createObjectURL(new Blob([wav(ctx.createBuffer(1, RATE, RATE))], { type: "audio/wav" })));
+      stille.loop = true;
+    }
+    stille.play().catch((e) => console.warn(e));
+  }
+  // Nach Anruf, App-Wechsel oder Aufnahme hält iOS den Ton an, der nächste Tipp weckt ihn wieder
+  function wecken() {
+    if (!ctx || mikroAn) return;
+    if (ctx.state !== "running") ctx.resume().catch((e) => console.warn(e));
+    if (!stille || stille.paused) stilleSpielen();
+  }
+  let mikroAn = false;
+  function mikro(an) {
+    mikroAn = an;
+    if (an) stille?.pause();
+    sitzung(an ? "play-and-record" : "playback");
+    if (!an) wecken();
+  }
+
+  // Muss direkt im Tipp laufen. Auf resume() wird nicht gewartet, das kann auf iPhones hängen bleiben
   function starten() {
-    if (ctx) return ctx.resume();
+    if (ctx) return wecken();
+    sitzung("playback");
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     // Limiter am Ende, damit auch 16 Sichaels gleichzeitig keine Ohren kosten
     const limiter = ctx.createDynamicsCompressor();
@@ -24,7 +52,8 @@ const Ton = (() => {
     }
     verzerrung = Float32Array.from({ length: 1024 }, (_, i) => Math.tanh((i / 512 - 1) * 9) * .6);
     ladeFremde().catch((e) => console.warn(e)).finally(() => { nachgesehen = true; if (!eigene.length && !fremde.length) ziehen(); });
-    return ctx.resume();
+    wecken();
+    for (const typ of ["touchend", "click", "keydown"]) addEventListener(typ, wecken, true);
   }
 
   async function ladeClips() {
@@ -230,5 +259,5 @@ const Ton = (() => {
   async function weg(b) { eigene.splice(eigene.indexOf(b), 1); await speichern().catch(() => {}); }
   async function vergessen() { eigene.length = 0; await db("readwrite", (s) => s.delete("eigene")).catch(() => {}); }
 
-  return { starten, sag, still, dazu, laden, vergessen, weg, wav, anhoeren, get eigene() { return [...eigene]; }, get bereit() { return eigene.length + fremde.length + clips.length; } };
+  return { starten, wecken, mikro, sag, still, dazu, laden, vergessen, weg, wav, anhoeren, get eigene() { return [...eigene]; }, get bereit() { return eigene.length + fremde.length + clips.length; } };
 })();

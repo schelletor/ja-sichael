@@ -34,7 +34,7 @@ statisch.set("/", statisch.get("/index.html"));
 statisch.set("/admin", statisch.get("/admin.html"));
 
 const KOPF = {
-  "Content-Security-Policy": "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  "Content-Security-Policy": "default-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   "Permissions-Policy": "microphone=(self), camera=(), geolocation=()",
   "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer",
 };

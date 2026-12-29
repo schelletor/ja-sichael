@@ -15,6 +15,7 @@ async function api(weg, method = "GET", body) {
 function zeigen(drin) { $("login").hidden = drin; $("drin").hidden = !drin; }
 
 async function anhoeren(wo, id) {
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {} // sonst stumm bei iPhones mit Stummschalter
   ctx ??= new (window.AudioContext || window.webkitAudioContext)();
   ctx.resume();
   const daten = await api(`admin/${wo}/${id}`);
