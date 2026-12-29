@@ -35,10 +35,21 @@
     <button id="pause" aria-pressed="false">Ruhe</button>
     <button id="aufnehmen">Selbst sagen</button>
     <button id="hochladen">Sprachnachricht rein</button>
-    <button id="vergessen" hidden>Eigene weg</button>
+    <button id="meine" hidden>Meine Sichaels</button>
+    <a id="schlange" href="admin" hidden>Warteschlange</a>
     <input id="datei" type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.wav" multiple hidden>
   </div>
 </footer>
+<dialog id="kiste" aria-labelledby="kistentitel">
+  <h2 id="kistentitel">Meine Sichaels</h2>
+  <p id="hinweis">Die liegen nur auf diesem Gerät. Reichst du eins ein, wird erst reingehört. Nach der Freigabe hören es <b>alle, die die Seite öffnen</b>. Reich nur deine eigene Stimme ein oder frag vorher.</p>
+  <ul id="kistenliste"></ul>
+  <div class="zeile">
+    <button id="zumachen">Fertig</button>
+    <button id="vergessen">Alle von diesem Gerät löschen</button>
+  </div>
+  <p id="kistenmeldung" role="status"></p>
+</dialog>
 <p id="meldung" role="status"></p>
 <noscript>ja, sichael! (aber mit JavaScript)</noscript>
 <script src="ton.js"></script>

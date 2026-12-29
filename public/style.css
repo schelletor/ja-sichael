@@ -58,7 +58,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
   width: min(620px, calc(100% - 20px)); padding: 12px; border-radius: 22px; background: #111; color: #fff; }
 .zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .klein { margin-top: 10px; font-size: 15px; }
-#pult button { min-height: 44px; padding: 0 14px; border-radius: 99px; background: #333; white-space: nowrap; }
+#pult button, #pult a { display: inline-grid; place-items: center; color: inherit; text-decoration: none; min-height: 44px; padding: 0 14px; border-radius: 99px; background: #333; white-space: nowrap; }
 #pult #alarm { background: #ff2e63; font-size: 18px; min-height: 52px; padding: 0 20px; }
 #pult button[aria-pressed="true"], #pult button.laeuft { background: #ffe600; color: #111; }
 #reglerbox { flex: 1 1 200px; min-width: 0; padding: 0 6px; }
@@ -69,12 +69,36 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 #meldung { position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%); margin: 0; width: max-content;
   max-width: calc(100% - 28px); padding: 10px 18px; border-radius: 20px; background: #111; color: #fff; text-align: center; pointer-events: none; }
 #meldung:empty { display: none; }
-button:focus-visible, input:focus-visible { outline: 3px solid #00c2ff; outline-offset: 3px; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #00c2ff; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { #los { animation: none; } body { transition-duration: 2s; } }
+
+#kiste { width: min(560px, calc(100% - 24px)); max-height: calc(100dvh - 40px); padding: 22px; border: 0; border-radius: 26px; background: #ffe600; color: #111; }
+#kiste::backdrop { background: rgb(0 0 0 / .6); }
+#kiste h2, .admin h1, .admin h2 { margin: 0 0 10px; font: 400 30px/1.1 "comic-neue", cursive; font-weight: 700; }
+#kiste p { margin: 0 0 14px; }
+#kiste p:empty { display: none; }
+#kistenmeldung { margin: 14px 0 0 !important; }
+#kiste button, .admin button, .admin input { min-height: 44px; padding: 0 16px; border-radius: 99px; background: #111; color: #fff; }
+#kiste button:disabled { opacity: .5; }
+#kistenliste, .admin ul { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+#kistenliste li, .admin li { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 30px; background: #fff; }
+#kistenliste li span, .admin li span { flex: 1; min-width: 0; }
+#kistenliste button, .admin li button { flex: none; padding: 0 13px; }
+em { font-style: normal; padding: 0 6px; }
+
+.admin { overflow: auto; -webkit-user-select: text; user-select: text; }
+.admin main { max-width: 620px; margin: 0 auto; padding: 28px 16px 60px; }
+.admin h1 { font-size: 40px; }
+.admin h2 { margin-top: 30px; }
+.admin form { display: grid; gap: 10px; max-width: 340px; }
+.admin input { font: inherit; border: 0; background: #fff; color: #111; width: 100%; }
+.admin a { color: inherit; }
+.admin .ja { background: #006b35; }
+.admin .nein { background: #b8003a; }
 @media (max-width: 560px) {
   #reglerbox { flex-basis: 100%; }
   .zeile { gap: 6px; }
   .klein { margin-top: 6px; font-size: 14px; }
-  #pult button { padding: 0 11px; }
+  #pult button, #pult a { padding: 0 11px; }
   #pult #alarm { flex: 1; min-height: 46px; }
 }

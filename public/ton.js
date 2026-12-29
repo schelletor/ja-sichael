@@ -5,7 +5,7 @@ const Ton = (() => {
   const zufall = (a, b) => a + Math.random() * (b - a);
   const wahl = (liste) => liste[Math.floor(Math.random() * liste.length)];
   let ctx, master, hallRaum, verzerrung;
-  const clips = [], eigene = [];
+  const clips = [], eigene = [], fremde = []; // fremde: freigegebene Aufnahmen vom Server
   const aktiv = new Set();
 
   function starten() {
@@ -23,7 +23,7 @@ const Ton = (() => {
       for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
     }
     verzerrung = Float32Array.from({ length: 1024 }, (_, i) => Math.tanh((i / 512 - 1) * 9) * .6);
-    ladeClips();
+    ladeClips().then(ladeFremde).catch((e) => console.warn(e));
     return ctx.resume();
   }
 
@@ -32,6 +32,12 @@ const Ton = (() => {
     namen.sort(() => Math.random() - .5);
     await Promise.all(namen.map(async (n) => {
       try { clips.push(await dekodieren(await (await fetch(`stimmen/${n}.mp3`)).arrayBuffer())); } catch (e) { console.warn(n, e); }
+    }));
+  }
+  async function ladeFremde() {
+    const ids = await (await fetch("api/clips")).json();
+    await Promise.all(ids.map(async (id) => {
+      try { fremde.push(await dekodieren(await (await fetch(`clips/${id}.wav`)).arrayBuffer())); } catch (e) { console.warn(id, e); }
     }));
   }
   // Callback-Form, weil ältere Safaris kein Promise liefern
@@ -93,8 +99,9 @@ const Ton = (() => {
   /* o: { hoehe, seite (-1..1), laut, effekt } — gibt { dauer, stop } zurück oder null */
   function sag(o = {}) {
     if (!ctx || ctx.state !== "running" || aktiv.size >= MAX_STIMMEN) return null;
-    // Eigene Stimmen kommen bevorzugt dran, sobald es welche gibt
-    const topf = eigene.length && (Math.random() < .6 || !clips.length) ? eigene : clips;
+    // Echte Stimmen kommen bevorzugt dran, sobald es welche gibt
+    const w = Math.random();
+    const topf = [[eigene, .4], [fremde, .75]].find(([t, bis]) => t.length && w < bis)?.[0] ?? clips;
     if (!topf.length) return null;
     const src = ctx.createBufferSource(), ende = [];
     const clip = wahl(topf);
@@ -196,7 +203,22 @@ const Ton = (() => {
     try { (await db("readonly", (s) => s.get("eigene")) || []).forEach(merken); } catch {}
     return eigene.length;
   }
+  function wav(b) {
+    const d = b.getChannelData(0), v = new DataView(new ArrayBuffer(44 + d.length * 2));
+    const text = (o, t) => [...t].forEach((z, i) => v.setUint8(o + i, z.charCodeAt(0)));
+    text(0, "RIFF"); v.setUint32(4, 36 + d.length * 2, true); text(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, RATE, true); v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); text(36, "data"); v.setUint32(40, d.length * 2, true);
+    d.forEach((x, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true));
+    return v.buffer;
+  }
+  // Zum Reinhören, auch wenn die Bühne gerade Ruhe hat
+  let probe;
+  function anhoeren(b) {
+    try { probe?.stop(); } catch {}
+    probe = ctx.createBufferSource(); probe.buffer = b; probe.connect(ctx.destination); probe.start();
+  }
+  async function weg(b) { eigene.splice(eigene.indexOf(b), 1); await speichern().catch(() => {}); }
   async function vergessen() { eigene.length = 0; await db("readwrite", (s) => s.delete("eigene")).catch(() => {}); }
 
-  return { starten, sag, still, dazu, laden, vergessen, get eigene() { return eigene.length; }, get bereit() { return clips.length; } };
+  return { starten, sag, still, dazu, laden, vergessen, weg, wav, anhoeren, get eigene() { return [...eigene]; }, get bereit() { return clips.length; } };
 })();

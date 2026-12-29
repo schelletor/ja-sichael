@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin: ja, sichael!</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="admin">
+<main>
+  <h1>Bist du sichael?</h1>
+  <p id="meldung2" role="status"></p>
+  <form id="login" hidden>
+    <label for="passwort">Passwort</label>
+    <input id="passwort" type="password" autocomplete="current-password" required>
+    <button>ja, sichael</button>
+  </form>
+  <div id="drin" hidden>
+    <h2 id="wartetitel">Wartet auf dich</h2>
+    <ul id="wartet"></ul>
+    <button id="allenein" class="nein">Alle wartenden ablehnen</button>
+    <h2 id="onlinetitel">Online</h2>
+    <ul id="online"></ul>
+    <p><button id="logout">Ausloggen</button></p>
+  </div>
+  <p><a href="/">Zurück zu ja, sichael!</a></p>
+</main>
+<script src="admin.js"></script>
+</body>
+</html>

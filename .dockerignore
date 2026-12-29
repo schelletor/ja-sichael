@@ -1,3 +1,6 @@
 .git
+.env*
+data
 tools
+test
 README.md

@@ -2,9 +2,15 @@
 
 ja, sichael! Läuft auf https://ja.sichael.de und kann nichts.
 
-Statische Seite ohne Abhängigkeiten, ausgeliefert von nginx im Container. Eigene Aufnahmen und
-Sprachnachrichten bleiben im Browser (IndexedDB) und werden nie hochgeladen.
+Kleiner Node-Server ohne npm-Abhängigkeiten, keine Datenbank.
 
+Eigene Aufnahmen bleiben im Browser (IndexedDB), bis jemand sie einreicht. Eingereichte Clips warten,
+bis der Admin sie auf `/admin` freigibt. Erst dann hört sie jeder. Lädt der Admin selbst hoch, geht es sofort online.
+Grenzen: 8 Sekunden pro Clip, 20 pro Tag und Anschluss, 200 wartende, 400 online (oben in `server.js`).
+
+- Einrichten: `cp .env.example .env`, `ADMIN_PASSWORD` eintragen. Ohne Passwort läuft die Seite, nur Admin und Einreichen sind aus.
+- Neues Passwort: `.env` ändern, `docker compose up -d`. Alte Logins sind damit ungültig.
+- Die Clips liegen im Volume `ja-sichael_daten` und überstehen Updates. Tests: `npm test`
 - Update auf dem VPS: `git pull && docker compose up -d --build`
 - Der Container hängt nur im Docker-Netz `vps-web`. Dort leitet der Webserver des VPS `ja.sichael.de` an `ja-sichael:8080` weiter.
 - Stimmen neu rendern: `tools/stimmen.py`, Anleitung steht oben in der Datei. "Sichael" klingt wie Michael mit S.

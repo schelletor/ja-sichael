@@ -207,7 +207,7 @@ for (const typ of ["pointerup", "pointercancel"]) addEventListener(typ, (e) => f
 /* ---- Tastatur ist ein Klavier: jede Taste eine andere Tonhöhe ---- */
 const TASTEN = "yxcvbnmasdfghjklöäqwertzuiopü1234567890";
 addEventListener("keydown", (e) => {
-  if (!laeuft || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!laeuft || $("kiste").open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   const i = TASTEN.indexOf(e.key.toLowerCase());
   if (i < 0 || pausiert) return;
   sichael({ x: (i + 1) / (TASTEN.length + 1) * innerWidth, y: zufall(.15, .7) * innerHeight, art: "plopp", ton: { hoehe: 2 ** ((i - 16) / 12), effekt: "ohne" } });
@@ -218,18 +218,70 @@ $("stufe").addEventListener("input", (e) => { stufe = Number(e.target.value); $(
 $("alarm").addEventListener("click", alarm);
 $("pause").addEventListener("click", () => ruhe(!pausiert));
 
-const eigeneZeigen = () => { $("vergessen").hidden = !Ton.eigene; $("vergessen").textContent = `Eigene weg (${Ton.eigene})`; };
+let ich = { admin: false, einreichen: false };
+const eigeneZeigen = () => { const n = Ton.eigene.length; $("meine").hidden = !n; $("meine").textContent = `Meine Sichaels (${n})`; };
+async function werBinIch() {
+  try { ich = await (await fetch("api/ich")).json(); } catch {}
+  $("schlange").hidden = !ich.admin;
+  $("schlange").textContent = `Warteschlange (${ich.wartet})`;
+}
+
+const eingereicht = new WeakMap(); // Aufnahme -> was der Server dazu gesagt hat
+function knopf(text, tun, name) {
+  const k = document.createElement("button");
+  k.textContent = text; if (name) k.setAttribute("aria-label", name);
+  k.addEventListener("click", () => tun(k));
+  return k;
+}
+function kisteFuellen() {
+  $("kistenliste").replaceChildren(...Ton.eigene.map((b, i) => {
+    const li = document.createElement("li"), nr = i + 1, titel = document.createElement("span");
+    titel.textContent = `Nr. ${nr}, ${b.duration.toLocaleString("de-DE", { maximumFractionDigits: 1 })} s`;
+    li.append(knopf("▶", () => Ton.anhoeren(b), `Nr. ${nr} anhören`), titel);
+    if (eingereicht.has(b)) { const s = document.createElement("em"); s.textContent = eingereicht.get(b); li.append(s); }
+    else if (ich.einreichen) li.append(knopf(ich.admin ? "Online stellen" : "Einreichen", (k) => einreichen(b, k), `Nr. ${nr} ${ich.admin ? "online stellen" : "einreichen"}`));
+    li.append(knopf("✕", async () => { await Ton.weg(b); eigeneZeigen(); if (Ton.eigene.length) kisteFuellen(); else $("kiste").close(); }, `Nr. ${nr} von diesem Gerät löschen`));
+    return li;
+  }));
+}
+async function einreichen(b, k) {
+  k.disabled = true;
+  $("kistenmeldung").textContent = "";
+  try {
+    const a = await fetch("api/clips", { method: "POST", headers: { "x-sichael": "ja", "Content-Type": "audio/wav" }, body: Ton.wav(b) });
+    const d = await a.json();
+    if (a.ok) eingereicht.set(b, d.status === "online" ? "Online" : "Eingereicht");
+    else if (a.status === 409) eingereicht.set(b, d.fehler);
+    else throw new Error(d.fehler);
+    kisteFuellen();
+  } catch (e) {
+    k.disabled = false;
+    $("kistenmeldung").textContent = e instanceof TypeError || e instanceof SyntaxError ? "Keine Verbindung. Probier es noch mal." : e.message;
+  }
+}
+let ruheVorKiste = false;
+$("meine").addEventListener("click", () => {
+  ruheVorKiste = pausiert; ruhe(true); // sonst hört man beim Reinhören nichts
+  $("hinweis").hidden = !ich.einreichen; $("kistenmeldung").textContent = "";
+  kisteFuellen(); $("kiste").showModal();
+});
+$("kiste").addEventListener("close", () => { if (!ruheVorKiste) ruhe(false); });
+$("zumachen").addEventListener("click", () => $("kiste").close());
+
 async function verarbeiten(blobs) {
   let neu = 0, kaputt = 0;
   melden("Wird in Sichaels zerlegt …", 0);
   for (const b of blobs) try { neu += await Ton.dazu(b); } catch { kaputt++; }
   eigeneZeigen();
-  melden(neu ? `${neu} × eigenes „ja, sichael“ gefunden. Bleibt nur auf diesem Gerät.`
+  melden(neu ? `${neu} × eigenes „ja, sichael“ gefunden. Liegt unter „Meine Sichaels“.`
     : kaputt ? "Die Datei kann dein Browser nicht abspielen. Probier MP3 oder M4A." : "Nichts gehört. Lauter, sichael!", 6000);
 }
 $("hochladen").addEventListener("click", () => $("datei").click());
 $("datei").addEventListener("change", async (e) => { const d = [...e.target.files]; e.target.value = ""; if (d.length) await verarbeiten(d); });
-$("vergessen").addEventListener("click", async () => { await Ton.vergessen(); eigeneZeigen(); melden("Eigene Stimmen gelöscht."); });
+$("vergessen").addEventListener("click", async () => {
+  if (!confirm("Alle eigenen Aufnahmen von diesem Gerät löschen?")) return;
+  await Ton.vergessen(); eigeneZeigen(); $("kiste").close(); melden("Eigene Stimmen gelöscht.");
+});
 
 let rekorder = null, wartet = false;
 $("aufnehmen").addEventListener("click", async () => {
@@ -237,7 +289,7 @@ $("aufnehmen").addEventListener("click", async () => {
   if (wartet) return;
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return melden("Dein Browser kann nicht aufnehmen.");
   wartet = true;
-  const knopf = $("aufnehmen"), warStill = pausiert;
+  const taste = $("aufnehmen"), warStill = pausiert;
   let strom;
   try {
     strom = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -249,14 +301,14 @@ $("aufnehmen").addEventListener("click", async () => {
       clearTimeout(schluss);
       strom.getTracks().forEach((t) => t.stop());
       rekorder = null;
-      knopf.textContent = "Selbst sagen"; knopf.classList.remove("laeuft");
+      taste.textContent = "Selbst sagen"; taste.classList.remove("laeuft");
       await verarbeiten([new Blob(stuecke, { type: r.mimeType })]);
       if (!warStill) ruhe(false);
     };
     r.start();
     rekorder = r;
     const schluss = setTimeout(() => r.state === "recording" && r.stop(), 60000);
-    knopf.textContent = "Fertig"; knopf.classList.add("laeuft");
+    taste.textContent = "Fertig"; taste.classList.add("laeuft");
     melden("Sag: „ja, sichael“. Gern mehrmals, mit kurzer Pause dazwischen.", 0);
   } catch {
     strom?.getTracks().forEach((t) => t.stop());
@@ -274,6 +326,7 @@ $("los").addEventListener("click", async () => {
   try { await Ton.starten(); await Ton.laden(); eigeneZeigen(); } catch (e) { console.warn(e); }
   // Kurz auf den ersten Clip warten, damit es mit Ton losgeht
   for (let i = 0; i < 40 && !Ton.bereit; i++) await new Promise((r) => setTimeout(r, 50));
+  werBinIch();
   farbe();
   sichael({ x: innerWidth / 2, y: innerHeight * .4, art: "gummi", text: "ja, sichael!", groesse: Math.min(innerWidth, innerHeight * 1.3) * .13, ton: { hoehe: 1, effekt: "ohne", laut: 1 } });
   setTimeout(takt, 900);
