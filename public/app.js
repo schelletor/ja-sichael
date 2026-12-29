@@ -268,16 +268,13 @@ $("meine").addEventListener("click", () => {
 $("kiste").addEventListener("close", () => { if (!ruheVorKiste) ruhe(false); });
 $("zumachen").addEventListener("click", () => $("kiste").close());
 
-async function verarbeiten(blobs) {
-  let neu = 0, kaputt = 0;
+async function verarbeiten(aufnahme) {
+  let neu = 0;
   melden("Wird in Sichaels zerlegt …", 0);
-  for (const b of blobs) try { neu += await Ton.dazu(b); } catch { kaputt++; }
+  try { neu = await Ton.dazu(aufnahme); } catch (e) { console.warn(e); return melden("Das hat nicht geklappt. Probier es noch mal.", 6000); }
   eigeneZeigen();
-  melden(neu ? `${neu} × eigenes „ja, sichael“ gefunden. Liegt unter „Meine Sichaels“.`
-    : kaputt ? "Die Datei kann dein Browser nicht abspielen. Probier MP3 oder M4A." : "Nichts gehört. Lauter, sichael!", 6000);
+  melden(neu ? `${neu} × „ja, sichael“ aufgenommen. Liegt unter „Meine Sichaels“.` : "Nichts gehört. Lauter, sichael!", 6000);
 }
-$("hochladen").addEventListener("click", () => $("datei").click());
-$("datei").addEventListener("change", async (e) => { const d = [...e.target.files]; e.target.value = ""; if (d.length) await verarbeiten(d); });
 $("vergessen").addEventListener("click", async () => {
   if (!confirm("Alle eigenen Aufnahmen von diesem Gerät löschen?")) return;
   await Ton.vergessen(); eigeneZeigen(); $("kiste").close(); melden("Eigene Stimmen gelöscht.");
@@ -302,7 +299,7 @@ $("aufnehmen").addEventListener("click", async () => {
       strom.getTracks().forEach((t) => t.stop());
       rekorder = null;
       taste.textContent = "Selbst sagen"; taste.classList.remove("laeuft");
-      await verarbeiten([new Blob(stuecke, { type: r.mimeType })]);
+      await verarbeiten(new Blob(stuecke, { type: r.mimeType }));
       if (!warStill) ruhe(false);
     };
     r.start();

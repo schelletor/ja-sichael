@@ -142,7 +142,7 @@ const Ton = (() => {
   }
 
   /* ---- Eigene Stimmen ---- */
-  // Lange Sprachnachrichten an den Pausen in einzelne "ja, sichael" zerlegen
+  // Aufnahmen an den Pausen in einzelne "ja, sichael" zerlegen
   function zerlegen(buffer) {
     const sr = buffer.sampleRate, n = buffer.length, mono = new Float32Array(n);
     for (let k = 0; k < buffer.numberOfChannels; k++) {
