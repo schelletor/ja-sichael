@@ -59,9 +59,16 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .klein { margin-top: 10px; font-size: 15px; }
 #pult button, #pult a { display: inline-grid; place-items: center; color: inherit; text-decoration: none; min-height: 44px; padding: 0 14px; border-radius: 99px; background: #333; white-space: nowrap; }
-#pult #alarm { background: #ff2e63; font-size: 18px; min-height: 52px; padding: 0 20px; }
-#pult button[aria-pressed="true"], #pult button.laeuft { background: #ffe600; color: #111; }
-#reglerbox { flex: 1 1 200px; min-width: 0; padding: 0 6px; }
+.gross { margin-top: 8px; }
+#pult .gross button { flex: 1; min-height: 56px; padding: 0 12px; font-size: 19px; }
+#pult #aufnehmen { background: #ffe600; color: #111; }
+#pult #aufnehmen::before { content: ""; width: .7em; height: .7em; margin-right: .45em; border-radius: 50%; background: #e0003c; }
+#pult #aufnehmen { display: inline-flex; align-items: center; justify-content: center; }
+#pult #aufnehmen.laeuft { background: #fff; }
+#pult #aufnehmen.laeuft::before { animation: atmen .5s ease-in-out infinite alternate; border-radius: 2px; }
+#pult #alarm { background: #ff2e63; }
+#pult button[aria-pressed="true"] { background: #ffe600; color: #111; }
+#reglerbox { flex: 1 1 100%; min-width: 0; padding: 0 6px; }
 .kopf { display: flex; justify-content: space-between; gap: 10px; font-size: 16px; white-space: nowrap; }
 #stufenname { overflow: hidden; text-overflow: ellipsis; }
 #stufe { display: block; width: 100%; height: 30px; margin: 0; accent-color: #ffe600; }
@@ -96,9 +103,7 @@ em { font-style: normal; padding: 0 6px; }
 .admin .ja { background: #006b35; }
 .admin .nein { background: #b8003a; }
 @media (max-width: 560px) {
-  #reglerbox { flex-basis: 100%; }
   .zeile { gap: 6px; }
   .klein { margin-top: 6px; font-size: 14px; }
-  #pult button, #pult a { padding: 0 11px; }
-  #pult #alarm { flex: 1; min-height: 46px; }
+  #pult button, #pult a { padding: 0 10px; }
 }

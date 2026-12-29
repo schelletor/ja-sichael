@@ -165,6 +165,7 @@ function takt() {
   if (!pausiert && !document.hidden && buehne.childElementCount < s.menge) sichael();
 }
 function alarm() {
+  if (rekorder) return;
   if (pausiert) ruhe(false);
   const n = ruhig.matches ? 12 : 36;
   for (let i = 0; i < n; i++) setTimeout(() => { if (!pausiert) sichael(i % 9 === 0 ? { art: "insGesicht" } : {}); }, i * 90);
@@ -172,10 +173,11 @@ function alarm() {
   for (let i = 0; i < 8; i++) setTimeout(() => { if (!pausiert) Ton.sag({ hoehe: .6 * 1.19 ** i, effekt: "hall", laut: .8 }); }, 300 + i * 330);
 }
 function ruhe(an) {
+  if (!an && rekorder) return; // während der Aufnahme bleibt es still
   pausiert = an;
   Ton.still(an);
   $("pause").setAttribute("aria-pressed", an);
-  $("pause").textContent = an ? "Weiter, sichael" : "Ruhe";
+  $("pause").textContent = an ? "Weiter" : "Ruhe";
   if (an) buehne.replaceChildren(); else takt();
 }
 let meldeUhr;
