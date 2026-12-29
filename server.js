@@ -9,7 +9,7 @@ const HOST = E.HOST || "127.0.0.1", PORT = Number(E.PORT ?? 8080), DATEN = E.DAT
 const PASSWORT = E.ADMIN_PASSWORD || "";
 const ADMIN_AN = PASSWORT.length >= 12;
 const RATE = 24000, MAX_SEK = 8, MAX_BYTES = 44 + RATE * 2 * MAX_SEK;
-const MAX_WARTET = 200, MAX_ONLINE = 400, PRO_TAG = 20, AUSWAHL = 30;
+const MAX_WARTET = 200, MAX_ONLINE = 400, PRO_TAG = 20, AUSWAHL = 50;
 const TAG = 864e5, LOGIN_DAUER = 30 * TAG;
 
 // Der Ordner ist der ganze Zustand: Freigeben heißt verschieben, Ablehnen heißt löschen

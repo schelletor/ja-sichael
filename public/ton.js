@@ -23,7 +23,7 @@ const Ton = (() => {
       for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
     }
     verzerrung = Float32Array.from({ length: 1024 }, (_, i) => Math.tanh((i / 512 - 1) * 9) * .6);
-    ladeClips().then(ladeFremde).catch((e) => console.warn(e));
+    ladeFremde().catch((e) => console.warn(e)).finally(() => { nachgesehen = true; if (!eigene.length && !fremde.length) ziehen(); });
     return ctx.resume();
   }
 
@@ -96,11 +96,14 @@ const Ton = (() => {
     return neu;
   }
 
-  // Eine echte Aufnahme zählt dreifach, zusammen kommen sie aber höchstens jedes zweite Mal dran
-  let zuletzt = null;
+  // Nur echte Aufnahmen. Die Computerstimmen springen bloß ein, wenn es gar keine gibt
+  let zuletzt = null, nachgesehen = false, ersatz = false;
   function ziehen() {
-    const echte = [...eigene, ...fremde], anteil = clips.length ? Math.min(.5, echte.length * 3 / (echte.length * 3 + clips.length)) : 1;
-    const topf = Math.random() < anteil ? echte : clips;
+    const echte = [...eigene, ...fremde], topf = echte.length ? echte : clips;
+    if (!topf.length) {
+      if (nachgesehen && !ersatz) { ersatz = true; ladeClips().catch((e) => { ersatz = false; console.warn(e); }); }
+      return null;
+    }
     const neu = topf.filter((c) => c !== zuletzt); // nicht zweimal direkt hintereinander
     return zuletzt = wahl(neu.length ? neu : topf);
   }
@@ -226,5 +229,5 @@ const Ton = (() => {
   async function weg(b) { eigene.splice(eigene.indexOf(b), 1); await speichern().catch(() => {}); }
   async function vergessen() { eigene.length = 0; await db("readwrite", (s) => s.delete("eigene")).catch(() => {}); }
 
-  return { starten, sag, still, dazu, laden, vergessen, weg, wav, anhoeren, get eigene() { return [...eigene]; }, get bereit() { return clips.length; } };
+  return { starten, sag, still, dazu, laden, vergessen, weg, wav, anhoeren, get eigene() { return [...eigene]; }, get bereit() { return eigene.length + fremde.length + clips.length; } };
 })();
